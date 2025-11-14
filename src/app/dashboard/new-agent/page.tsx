@@ -381,7 +381,26 @@ export default function NewAgent() {
 
       const submissionData = {
         ...payload,
-        knowledge_documents: validKnowledgeDocuments
+        knowledge_documents: validKnowledgeDocuments,
+        // Voice Configuration
+        voiceStability,
+        voiceSimilarityBoost,
+        voiceSpeed,
+        optimizeStreamingLatency,
+        outputAudioFormat,
+        // Advanced Settings
+        maxTokens,
+        turnTimeout,
+        silenceEndCallTimeout,
+        textOnly,
+        asrModel,
+        asrQuality,
+        asrLanguage,
+        ragEnabled,
+        backgroundVoiceDetection,
+        disableFirstMessageInterruptions,
+        // Built-in Tools
+        enableEndCall, enableLanguageDetection, enableTransferToAgent, enableTransferToNumber, enableSkipTurn, enableKeypadTouchTone, enableVoicemailDetection
       };
 
       console.log("Submitting agent data:", submissionData);

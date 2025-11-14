@@ -123,7 +123,7 @@ function NewCallPageContent() {
     const fetchContacts = async () => {
       try {
         setLoadingContacts(true);
-        const response = await fetch("/api/contacts");
+        const response = await fetch("/api/contacts?limit=0");
 
         if (!response.ok) {
           throw new Error("Failed to fetch contacts");

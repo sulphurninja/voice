@@ -17,7 +17,7 @@ export async function GET(request: NextRequest) {
     // Parse query parameters
     const url = new URL(request.url);
     const page = parseInt(url.searchParams.get('page') || '1');
-    const limit = parseInt(url.searchParams.get('limit') || '10');
+    const limit = url.searchParams.has('limit') ? parseInt(url.searchParams.get('limit')!) : 10;
     const search = url.searchParams.get('search');
     const tag = url.searchParams.get('tag');
 
@@ -39,10 +39,14 @@ export async function GET(request: NextRequest) {
 
     // Execute query with pagination
     const totalContacts = await Contact.countDocuments(query);
-    const contacts = await Contact.find(query)
-      .sort({ createdAt: -1 })
-      .skip((page - 1) * limit)
-      .limit(limit);
+    let contactsQuery = Contact.find(query).sort({ createdAt: -1 });
+
+    // Only apply pagination if limit is greater than 0
+    if (limit > 0) {
+      contactsQuery = contactsQuery.skip((page - 1) * limit).limit(limit);
+    }
+
+    const contacts = await contactsQuery;
 
     return NextResponse.json({
       contacts,
@@ -50,7 +54,7 @@ export async function GET(request: NextRequest) {
         total: totalContacts,
         page,
         limit,
-        pages: Math.ceil(totalContacts / limit)
+        pages: limit > 0 ? Math.ceil(totalContacts / limit) : 1
       }
     });
   } catch (error: any) {

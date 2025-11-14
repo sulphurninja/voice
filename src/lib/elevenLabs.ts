@@ -149,7 +149,10 @@ export async function createAgent(agentData: AnyObj) {
     const builtInTools = buildBuiltInTools(agentData);
 
     // Choose TTS model (override if the caller passed one)
-    const ttsModel = agentData.ttsModel || "eleven_turbo_v2_5";
+    const ttsModel =
+      agentData.language === "en"
+        ? "eleven_turbo_v2" // REQUIRED for English
+        : agentData.ttsModel || "eleven_turbo_v2_5"; // allowed for others
 
     // Build agent config (raw)
     const agentConfig: AnyObj = {
@@ -246,7 +249,7 @@ export async function createAgent(agentData: AnyObj) {
         },
 
         asr: {
-          model: agentData.asrModel || "nova-2-general",
+          model: agentData.language === "en" ? "eleven_turbo_v2" : (agentData.asrModel || "nova-2-general"),
           language: agentData.asrLanguage || "auto",
           quality: agentData.asrQuality || "high",
           provider: agentData.asrProvider || "elevenlabs",
@@ -617,8 +620,8 @@ export async function updateAgent(agentId: string, updates: any) {
 
         // Update TTS model
         if (updates.language) {
-          let ttsModel = "eleven_turbo_v2_5";
-          patch.conversation_config.tts.model_id = ttsModel;
+          patch.conversation_config.tts.model_id =
+            updates.language === "en" ? "eleven_turbo_v2" : "eleven_turbo_v2_5";
         }
       }
 
@@ -742,6 +745,7 @@ export async function initiateCall(
       agent_phone_number_id: ELEVENLABS_PHONE_ID,
       to_number: formatted,
       conversation_initiation_client_data: {
+        user_id: userId,
         type: "conversation_initiation_client_data",
         dynamic_variables: {
           contact_name: contactName,
@@ -780,6 +784,16 @@ export async function initiateCall(
     const conversationId =
       data.conversation_id || data.conversationId || data.conversationID || null;
     const callSid = data.callSid || data.call_sid || data.call_id || null;
+
+    // CRITICAL: Check if ElevenLabs actually returned the IDs
+    if (!conversationId || !callSid) {
+      const errorMessage = `ElevenLabs returned 200 OK but failed to provide call IDs. Response: ${JSON.stringify(data)}`;
+      console.error("ElevenLabs call initiation failed:", errorMessage);
+      call.status = "failed";
+      call.notes = `ElevenLabs error: ${errorMessage}`;
+      await call.save();
+      throw new Error("Failed to initiate call with ElevenLabs. Please check server logs.");
+    }
 
     call.status = "initiated";
     if (conversationId) call.conversationId = conversationId; // <-- IMPORTANT
